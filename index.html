@@ -4,8 +4,11 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#111827">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="description" content="Einfacher Zähler für sitzende Fahrten, Rollstuhl-, Tragestuhl- und Liegendtransporte.">
-  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="manifest" href="./manifest.json">
   <link rel="icon" href="icons/icon-192.png">
   <link rel="apple-touch-icon" href="icons/icon-192.png">
   <title>Fahrtenzähler</title>
@@ -41,6 +44,7 @@
     .actions { display:flex; justify-content:center; gap:10px; margin-top:auto; padding:24px 0 4px; }
     .utility { border:1px solid #ffffff25; background:#ffffff0d; color:#e7edf5; border-radius:14px; padding:12px 17px; font:inherit; font-size:.88rem; font-weight:750; cursor:pointer; }
     .utility:active { background:#ffffff20; }
+    .utility[hidden] { display:none; }
     .note { text-align:center; color:#8494a9; font-size:.76rem; margin:15px 0 0; }
     @media (max-width: 390px) {
       body { padding-left:10px; padding-right:10px; }
@@ -76,6 +80,7 @@
     <div class="total"><span>Fahrten insgesamt</span><strong id="total">37</strong></div>
   </section>
   <div class="actions">
+    <button class="utility" id="install" type="button" hidden>＋ App installieren</button>
     <button class="utility" id="undo" type="button">↶ Letzte Buchung zurück</button>
   </div>
   <p class="note">Die Zählerstände bleiben auf diesem Gerät gespeichert – auch offline.</p>
@@ -117,8 +122,33 @@
     counts[key] -= 1; save(); render();
   });
   render();
-  if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
-    window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(() => {}));
+
+  // Installationsangebot für Browser, die den PWA-Installationsdialog unterstützen.
+  let installPrompt = null;
+  const installButton = document.getElementById("install");
+  window.addEventListener("beforeinstallprompt", event => {
+    event.preventDefault();
+    installPrompt = event;
+    installButton.hidden = false;
+  });
+  installButton.addEventListener("click", async () => {
+    if (!installPrompt) return;
+    installPrompt.prompt();
+    await installPrompt.userChoice;
+    installPrompt = null;
+    installButton.hidden = true;
+  });
+  window.addEventListener("appinstalled", () => {
+    installButton.hidden = true;
+    installPrompt = null;
+  });
+
+  if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {
+    window.addEventListener("load", () => {
+      navigator.serviceWorker.register("./sw.js", { scope: "./" }).catch(error => {
+        console.error("Service Worker konnte nicht registriert werden:", error);
+      });
+    });
   }
 })();
 </script>
