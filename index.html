@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#111827">
+  <meta name="description" content="Einfacher Fahrtenzähler für Sitzend-, Rollstuhl-, Tragestuhl- und Liegendfahrten.">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
+  <link rel="apple-touch-icon" href="./icons/icon-192.png">
+  <title>QRaGo Fahrtenzähler · Taxi Pfeiffer</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #101827; --panel: rgba(255,255,255,.085);
+      --muted: #aab8ca; --text: #f8fafc;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; min-height: 100vh; min-height: 100dvh; color: var(--text);
+      background:
+        radial-gradient(ellipse at 12% 0%, #29476b 0, transparent 42%),
+        radial-gradient(ellipse at 100% 100%, #25483b 0, transparent 38%), var(--bg);
+      display: flex; justify-content: center;
+      padding: max(18px, env(safe-area-inset-top)) 14px max(18px, env(safe-area-inset-bottom));
+    }
+    main { width: min(100%, 760px); min-height: calc(100vh - 36px); min-height: calc(100dvh - 36px); display:flex; flex-direction:column; }
+    header { text-align:center; padding: 18px 4px 22px; }
+    .eyebrow { color:#b5c5d9; text-transform:uppercase; letter-spacing:.17em; font-size:.72rem; font-weight:850; }
+    h1 { margin:9px 0 6px; font-size:clamp(1.9rem, 6vw, 2.7rem); letter-spacing:-.045em; }
+    header p { margin:0; color:var(--muted); font-size:.96rem; }
+    .install-area { display:flex; justify-content:center; margin: 0 0 18px; }
+    .install {
+      display:inline-flex; align-items:center; justify-content:center; gap:9px;
+      min-height:48px; padding:11px 20px; border:1px solid #a5f3fc66; border-radius:15px;
+      color:#e6fbff; background:linear-gradient(135deg,#087eaa,#2563eb);
+      box-shadow:0 8px 24px #0004; font:inherit; font-weight:850; cursor:pointer;
+      -webkit-tap-highlight-color:transparent;
+    }
+    .install:active { transform:scale(.98); filter:brightness(1.12); }
+    .install-status { min-height:1.2em; text-align:center; color:#aab8ca; font-size:.76rem; margin:-9px 0 14px; }
+    .panel { background:var(--panel); border:1px solid #ffffff20; border-radius:26px; padding:clamp(11px,3vw,22px); box-shadow:0 22px 65px #0005; backdrop-filter:blur(14px); }
+    .counters { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:clamp(6px,2vw,14px); }
+    .counter {
+      min-width:0; min-height:190px; border:0; border-radius:20px; padding:17px 4px 15px;
+      color:white; cursor:pointer; display:flex; flex-direction:column; align-items:center; justify-content:space-between;
+      box-shadow:inset 0 1px 0 #ffffff35,0 8px 18px #0003; transition:transform .12s,filter .12s;
+      -webkit-tap-highlight-color:transparent; touch-action:manipulation;
+    }
+    .counter:active { transform:scale(.96); filter:brightness(1.12); }
+    .counter:focus-visible,.install:focus-visible,.utility:focus-visible { outline:3px solid white; outline-offset:3px; }
+    .code { font-size:clamp(1.05rem,4vw,1.65rem); font-weight:950; letter-spacing:.02em; }
+    .desc { min-height:2.3em; display:flex; align-items:center; justify-content:center; text-align:center; font-size:clamp(.59rem,2vw,.8rem); font-weight:750; opacity:.94; }
+    .number { font-size:clamp(2rem,8vw,3.5rem); line-height:1; font-weight:950; font-variant-numeric:tabular-nums; }
+    .plus { font-size:.69rem; font-weight:850; letter-spacing:.07em; opacity:.88; }
+    .s { background:linear-gradient(155deg,#28bd76,#08794e); }
+    .r { background:linear-gradient(155deg,#36a9f5,#1760c7); }
+    .t { background:linear-gradient(155deg,#8793a3,#535f70); }
+    .l { background:linear-gradient(155deg,#f3c64f,#b87912); color:#2b210b; }
+    .total { display:flex; justify-content:space-between; align-items:center; padding:18px 6px 2px; color:#b8c5d6; font-size:.9rem; }
+    .total strong { color:#fff; font-size:1.4rem; font-variant-numeric:tabular-nums; }
+    .actions { display:flex; justify-content:center; gap:10px; padding:22px 0 4px; }
+    .utility { border:1px solid #ffffff25; background:#ffffff0d; color:#e7edf5; border-radius:14px; padding:12px 17px; font:inherit; font-size:.88rem; font-weight:750; cursor:pointer; }
+    .utility:disabled { opacity:.4; cursor:not-allowed; }
+    .note { text-align:center; color:#8494a9; font-size:.76rem; margin:14px 0 0; }
+    dialog { width:min(92vw,460px); border:1px solid #ffffff28; border-radius:22px; padding:0; color:#f8fafc; background:#172438; box-shadow:0 24px 80px #0009; }
+    dialog::backdrop { background:#020617bb; backdrop-filter:blur(4px); }
+    .dialog-inner { padding:22px; }
+    .dialog-inner h2 { margin:0 0 12px; font-size:1.25rem; }
+    .dialog-inner p,.dialog-inner li { color:#c6d2e1; line-height:1.5; font-size:.92rem; }
+    .dialog-inner ol { padding-left:22px; }
+    .dialog-inner .utility { margin-top:8px; width:100%; }
+    @media(max-width:390px) {
+      body { padding-left:9px; padding-right:9px; }
+      header { padding-top:12px; }
+      .panel { padding:8px; border-radius:20px; }
+      .counters { gap:6px; }
+      .counter { min-height:166px; border-radius:15px; padding:13px 2px 11px; }
+      .desc { font-size:.57rem; }
+      .plus { font-size:.61rem; }
+    }
+  </style>
+</head>
+<body>
+<main>
+  <header>
+    <div class="eyebrow">Taxi Pfeiffer · QRaGo</div>
+    <h1>Fahrtenzähler</h1>
+    <p>Ein Fingertipp – eine Fahrt mehr.</p>
+  </header>
+
+  <div class="install-area">
+    <button class="install" id="installButton" type="button" aria-label="Fahrtenzähler installieren">
+      <span aria-hidden="true">＋</span> App installieren
+    </button>
+  </div>
+  <div class="install-status" id="installStatus" aria-live="polite">Auf dem Smartphone als App nutzbar</div>
+
+  <section class="panel" aria-label="Fahrten zählen">
+    <div class="counters">
+      <button class="counter s" data-key="s" aria-label="Sitzend: Fahrt hinzufügen">
+        <span class="code">S</span><span class="desc">Sitzend</span><span class="number" id="count-s">9</span><span class="plus">+ 1 FAHRT</span>
+      </button>
+      <button class="counter r" data-key="r" aria-label="Rollstuhl: Fahrt hinzufügen">
+        <span class="code">R</span><span class="desc">Rollstuhl</span><span class="number" id="count-r">3</span><span class="plus">+ 1 FAHRT</span>
+      </button>
+      <button class="counter t" data-key="t" aria-label="Tragestuhl: Fahrt hinzufügen">
+        <span class="code">TST</span><span class="desc">Tragestuhl</span><span class="number" id="count-t">7</span><span class="plus">+ 1 FAHRT</span>
+      </button>
+      <button class="counter l" data-key="l" aria-label="Liegend: Fahrt hinzufügen">
+        <span class="code">L</span><span class="desc">Liegend</span><span class="number" id="count-l">18</span><span class="plus">+ 1 FAHRT</span>
+      </button>
+    </div>
+    <div class="total"><span>Fahrten insgesamt</span><strong id="total">37</strong></div>
+  </section>
+
+  <div class="actions">
+    <button class="utility" id="undoButton" type="button" disabled>↶ Letzte Buchung zurück</button>
+  </div>
+  <p class="note">Zählerstände werden automatisch auf diesem Gerät gespeichert.</p>
+</main>
+
+<dialog id="installDialog" aria-labelledby="installTitle">
+  <div class="dialog-inner">
+    <h2 id="installTitle">Fahrtenzähler installieren</h2>
+    <p id="installIntro">Dein Browser bietet gerade keinen direkten Installationsdialog an. Du kannst die App trotzdem über das Browser-Menü zum Startbildschirm hinzufügen:</p>
+    <ol>
+      <li>Diese Seite direkt in <strong>Samsung Internet</strong> oder Chrome öffnen – nicht in einem eingebetteten Fenster.</li>
+      <li>Das Browser-Menü (≡ oder ⋮) öffnen.</li>
+      <li><strong>„Seite hinzufügen zu“</strong> und anschließend <strong>„Startbildschirm“</strong> wählen. Falls „Installieren“ angeboten wird, diesen Eintrag wählen.</li>
+      <li>Das Hinzufügen bestätigen.</li>
+    </ol>
+    <button class="utility" id="closeInstallDialog" type="button">Schließen</button>
+  </div>
+</dialog>
+
+<script>
+(() => {
+  "use strict";
+  const KEYS = ["s", "r", "t", "l"];
+  const INITIAL = Object.freeze({ s: 9, r: 3, t: 7, l: 18 });
+  const STORAGE_KEY = "taxi-pfeiffer-q rago-fahrtenzaehler-v3".replaceAll(" ", "");
+  let counts = { ...INITIAL };
+  let history = [];
+  let installEvent = null;
+
+  try {
+    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
+    if (saved && saved.counts && KEYS.every(k => Number.isSafeInteger(saved.counts[k]) && saved.counts[k] >= 0)) {
+      counts = Object.fromEntries(KEYS.map(k => [k, saved.counts[k]]));
+      history = Array.isArray(saved.history) ? saved.history.filter(k => KEYS.includes(k)).slice(-300) : [];
+    }
+  } catch (error) { console.warn("Lokale Zählerstände konnten nicht gelesen werden.", error); }
+
+  const $ = id => document.getElementById(id);
+  const save = () => {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify({ counts, history })); }
+    catch (error) { console.warn("Lokale Speicherung nicht möglich.", error); }
+  };
+  const render = () => {
+    KEYS.forEach(k => $("count-" + k).textContent = String(counts[k]));
+    $("total").textContent = String(KEYS.reduce((sum, k) => sum + counts[k], 0));
+    $("undoButton").disabled = history.length === 0;
+  };
+
+  document.querySelectorAll(".counter").forEach(button => {
+    button.addEventListener("click", () => {
+      const key = button.dataset.key;
+      if (!KEYS.includes(key) || counts[key] >= Number.MAX_SAFE_INTEGER) return;
+      counts[key] += 1;
+      history.push(key);
+      if (history.length > 300) history.shift();
+      save(); render();
+      if (navigator.vibrate) navigator.vibrate(18);
+    });
+  });
+
+  $("undoButton").addEventListener("click", () => {
+    const key = history.pop();
+    if (!key || counts[key] <= 0) return;
+    counts[key] -= 1;
+    save(); render();
+  });
+
+  const dialog = $("installDialog");
+  const installButton = $("installButton");
+  const installStatus = $("installStatus");
+  const isStandalone = () =>
+    window.matchMedia("(display-mode: standalone)").matches ||
+    window.matchMedia("(display-mode: fullscreen)").matches ||
+    window.navigator.standalone === true;
+
+  const updateInstallState = () => {
+    if (isStandalone()) {
+      installButton.textContent = "✓ App ist installiert";
+      installButton.disabled = true;
+      installStatus.textContent = "Du verwendest die installierte App.";
+    } else if (installEvent) {
+      installButton.textContent = "＋ App installieren";
+      installButton.disabled = false;
+      installStatus.textContent = "Installation direkt über diesen Button möglich.";
+    } else {
+      installButton.textContent = "＋ App installieren";
+      installButton.disabled = false;
+      installStatus.textContent = "Installationshilfe über diesen Button öffnen.";
+    }
+  };
+
+  window.addEventListener("beforeinstallprompt", event => {
+    event.preventDefault();
+    installEvent = event;
+    updateInstallState();
+  });
+  window.addEventListener("appinstalled", () => {
+    installEvent = null;
+    updateInstallState();
+  });
+
+  installButton.addEventListener("click", async () => {
+    if (isStandalone()) return;
+    if (installEvent) {
+      installEvent.prompt();
+      try {
+        const choice = await installEvent.userChoice;
+        installStatus.textContent = choice.outcome === "accepted"
+          ? "Installation wurde gestartet."
+          : "Installation wurde nicht bestätigt.";
+      } catch (_) {
+        installStatus.textContent = "Bitte nutze die Installationshilfe im Browser-Menü.";
+      }
+      installEvent = null;
+      updateInstallState();
+      return;
+    }
+    if (typeof dialog.showModal === "function") dialog.showModal();
+    else alert("Bitte öffne das Browser-Menü und wähle „Seite hinzufügen“ oder „Installieren“.");
+  });
+  $("closeInstallDialog").addEventListener("click", () => dialog.close());
+  updateInstallState();
+  render();
+
+  if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {
+    window.addEventListener("load", () => {
+      navigator.serviceWorker.register("./sw.js", { scope: "./" })
+        .then(registration => registration.update())
+        .catch(error => console.error("Service Worker Registrierung fehlgeschlagen:", error));
+    });
+  }
+})();
+</script>
+</body>
+</html>
